@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic Tac Toe — Advanced Demo</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#60a5fa; --muted:#94a3b8;
+    --win:#10b981;
+  }
+  *{box-sizing:border-box;font-family:Inter,Segoe UI,Arial;margin:0}
+  body{background:linear-gradient(180deg,var(--bg),#071028);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .app{width:980px;max-width:96%;display:grid;grid-template-columns:320px 1fr;gap:20px}
+  .panel{background:linear-gradient(180deg,var(--card),#061024);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+  h1{font-size:18px;margin-bottom:8px}
+  .menu-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  select,button{padding:8px 10px;border-radius:8px;border:0;background:#0d1726;color:#e6eef8}
+  .board-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .board{display:grid;grid-template-columns:repeat(3,90px);grid-auto-rows:90px;gap:8px}
+  .cell{width:90px;height:90px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#071426,#091a2f);font-size:44px;cursor:pointer;user-select:none;transition:transform .12s,box-shadow .12s}
+  .cell:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(2,6,23,0.6)}
+  .muted{color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .stats{margin-top:8px;font-size:13px}
+  .win-line{background:linear-gradient(90deg,rgba(16,185,129,.15),rgba(96,165,250,.12));padding:8px;border-radius:8px;color:var(--win)}
+  .small{font-size:13px;color:var(--muted)}
+  .board.small .cell{width:56px;height:56px;font-size:28px}
+  .footer{margin-top:12px;font-size:12px;color:var(--muted)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .toggle{display:flex;gap:6px;align-items:center}
+  .theme-btn{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel" id="menu">
+    <div class="topbar">
+      <h1>Advanced Menu</h1>
+      <div class="toggle">
+        <div class="theme-btn" id="themeToggle">Theme</div>
+      </div>
+    </div>
+
+    <div class="menu-row">
+      <label class="small">You:</label>
+      <select id="playerSelect">
+        <option value="X">X (first)</option>
+        <option value="O">O (second)</option>
+      </select>
+    </div>
+
+    <div class="menu-row">
+      <label class="small">AI Difficulty:</label>
+      <select id="difficulty">
+        <option value="easy">Easy (random)</option>
+        <option value="medium">Medium (depth-limited)</option>
+        <option value="hard">Hard (optimal)</option>
+      </select>
+    </div>
+
+    <div class="menu-row">
+      <label class="small">Mode:</label>
+      <select id="modeSelect">
+        <option value="normal">Normal</option>
+        <option value="gravity">Gravity (pieces fall)</option>
+      </select>
+    </div>
+
+    <div class="menu-row controls">
+      <button id="newBtn">New Game</button>
+      <button id="undoBtn">Undo</button>
+      <button id="aiMoveBtn">Let AI Move</button>
+      <button id="toggleSize">Toggle Small Board</button>
+    </div>
+
+    <div class="stats panel" style="margin-top:12px">
+      <div class="muted">Status: <span id="status">Ready</span></div>
+      <div style="margin-top:8px">
+        <div class="small">Stats</div>
+        <div>X Wins: <span id="xwins">0</span> · O Wins: <span id="owins">0</span> · Draws: <span id="draws">0</span></div>
+      </div>
+      <div class="footer">Out of the box: Gravity mode drops marks to bottom like Connect-4.</div>
+    </div>
+  </div>
+
+  <div class="panel board-wrap">
+    <div style="display:flex;gap:16px;align-items:center;width:100%;justify-content:space-between">
+      <h1>Tic Tac Toe</h1>
+      <div class="muted">Current: <strong id="currentPlayer">X</strong></div>
+    </div>
+
+    <div id="board" class="board" aria-label="Tic Tac Toe board"></div>
+
+    <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+      <div class="muted">Move History:</div>
+      <div id="history" class="muted">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Game Engine ---------- */
+const SIZE = 3;
+let board = Array(SIZE*SIZE).fill(null);
+let history = [];
+let current = 'X';
+let human = 'X';
+let ai = 'O';
+let difficulty = 'medium';
+let mode = 'normal'; // normal | gravity
+let stats = {x:0,o:0,d:0};
+let smallBoard = false;
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const currentEl = document.getElementById('currentPlayer');
+const historyEl = document.getElementById('history');
+const xwinsEl = document.getElementById('xwins');
+const owsEl = document.getElementById('owins');
+const drawsEl = document.getElementById('draws');
+
+function renderBoard(){
+  boardEl.innerHTML = '';
+  boardEl.className = 'board' + (smallBoard? ' small':'');
+  for(let i=0;i<SIZE*SIZE;i++){
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.dataset.idx = i;
+    c.innerText = board[i] || '';
+    c.addEventListener('click', ()=> onCellClick(i));
+    boardEl.appendChild(c);
+  }
+  currentEl.innerText = current;
+  historyEl.innerText = history.map(h=>h+1).join(' → ') || '—';
+}
+
+function onCellClick(i){
+  if(board[i] || checkWinner(board) || (current!==human)) return;
+  makeMove(i);
+  renderBoard();
+  afterMove();
+}
+
+function makeMove(i){
+  if(mode==='gravity'){ i = applyGravity(i); if(i===null) return; }
+  board[i] = current;
+  history.push(i);
+  current = current==='X' ? 'O' : 'X';
+}
+
+function applyGravity(i){
+  const col = i % SIZE;
+  for(let r=SIZE-1;r>=0;r--){
+    const idx = r*SIZE + col;
+    if(!board[idx]) return idx;
+  }
+  return null;
+}
+
+function undo(){
+  if(!history.length) return;
+  const last = history.pop();
+  board[last] = null;
+  current = current==='X'?'O':'X';
+  renderBoard();
+  statusEl.innerText = 'Undid move';
+}
+
+function checkWinner(b){
+  const lines = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  for(const [a,bidx,c] of lines){
+    if(b[a] && b[a]===b[bidx] && b[a]===b[c]) return {winner:b[a], line:[a,bidx,c]};
+  }
+  if(b.every(Boolean)) return {winner:null}; // draw
+  return null;
+}
+
+/* ---------- AI ---------- */
+function availableMoves(b){
+  return b.map((v,i)=>v?null:i).filter(v=>v!==null);
+}
+
+function randomMove(b){
+  const moves = availableMoves(b);
+  if(!moves.length) return null;
+  return moves[Math.floor(Math.random()*moves.length)];
+}
+
+function minimax(b, player, depth=Infinity, alpha=-Infinity, beta=Infinity){
+  const res = checkWinner(b);
+  if(res){
+    if(res.winner === ai) return {score: 10};
+    if(res.winner === human) return {score: -10};
+    return {score: 0};
+  }
+  if(depth===0) return {score: 0};
+
+  const moves = availableMoves(b);
+  let bestMove = null;
+
+  if(player === ai){
+    let maxEval = -Infinity;
+    for(const m of moves){
+      b[m] = player;
+      const evalObj = minimax(b, switchPlayer(player), depth-1, alpha, beta);
+      b[m] = null;
+      if(evalObj.score > maxEval){ maxEval = evalObj.score; bestMove = m; }
+      alpha = Math.max(alpha, evalObj.score);
+      if(beta <= alpha) break;
+    }
+    return {score: maxEval, move: bestMove};
+  } else {
+    let minEval = Infinity;
+    for(const m of moves){
+      b[m] = player;
+      const evalObj = minimax(b, switchPlayer(player), depth-1, alpha, beta);
+      b[m] = null;
+      if(evalObj.score < minEval){ minEval = evalObj.score; bestMove = m; }
+      beta = Math.min(beta, evalObj.score);
+      if(beta <= alpha) break;
+    }
+    return {score: minEval, move: bestMove};
+  }
+}
+
+function aiMove(){
+  if(checkWinner(board)) return;
+  let idx = null;
+  if(difficulty === 'easy') idx = randomMove(board);
+  else if(difficulty === 'medium'){
+    // medium: try best with limited depth to allow mistakes
+    const res = minimax(board.slice(), ai, 4);
+    idx = res.move ?? randomMove(board);
+  } else {
+    const res = minimax(board.slice(), ai, Infinity);
+    idx = res.move;
+  }
+  if(idx===null) return;
+  makeMove(idx);
+  renderBoard();
+  afterMove();
+}
+
+function switchPlayer(p){ return p==='X'?'O':'X'; }
+
+function afterMove(){
+  const res = checkWinner(board);
+  if(res){
+    if(res.winner){
+      statusEl.innerText = `${res.winner} wins!`;
+      if(res.line) highlightLine(res.line);
+      stats[res.winner.toLowerCase()]++;
+    } else {
+      statusEl.innerText = 'Draw!';
+      stats.d++;
+    }
+    updateStats();
+    return;
+  }
+  statusEl.innerText = `Playing: ${current}`;
+  // if it's AI's turn, schedule AI move (small delay for UX)
+  if(current === ai){
+    setTimeout(()=> aiMove(), 350);
+  }
+}
+
+function highlightLine(line){
+  for(const idx of line){
+    const cell = boardEl.querySelector(`.cell[data-idx="${idx}"]`);
+    if(cell) cell.style.boxShadow = '0 0 24px rgba(16,185,129,0.18)';
+  }
+}
+
+/* ---------- UI hookups ---------- */
+document.getElementById('playerSelect').addEventListener('change', e=>{
+  human = e.target.value;
+  ai = human === 'X' ? 'O' : 'X';
+  newGame();
+});
+document.getElementById('difficulty').addEventListener('change', e=>{
+  difficulty = e.target.value;
+  statusEl.innerText = 'Difficulty set to ' + difficulty;
+});
+document.getElementById('modeSelect').addEventListener('change', e=>{
+  mode = e.target.value;
+  statusEl.innerText = 'Mode: ' + mode;
+  newGame();
+});
+document.getElementById('newBtn').addEventListener('click', newGame);
+document.getElementById('undoBtn').addEventListener('click', ()=>{ undo(); statusEl.innerText='Undid'; });
+document.getElementById('aiMoveBtn').addEventListener('click', ()=>{ if(current===ai) aiMove(); else { statusEl.innerText='AI moves only on AI turn.' }});
+document.getElementById('toggleSize').addEventListener('click', ()=>{ smallBoard = !smallBoard; renderBoard(); });
+
+document.getElementById('themeToggle').addEventListener('click', ()=>{
+  document.body.style.filter = document.body.style.filter ? '' : 'hue-rotate(200deg) saturate(1.05)';
+});
+
+/* ---------- Control & init ---------- */
+function newGame(){
+  board = Array(SIZE*SIZE).fill(null);
+  history = [];
+  current = 'X';
+  statusEl.innerText = 'New game';
+  renderBoard();
+  if(current === ai) setTimeout(aiMove, 300);
+}
+
+function updateStats(){
+  xwinsEl.innerText = stats.x;
+  owsEl.innerText = stats.o;
+  drawsEl.innerText = stats.d;
+}
+
+newGame();
+renderBoard();
+
+/* Expose for debugging */
+window._game = {board, makeMove, aiMove, minimax, newGame};
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+body {
+            font-family: 'Roboto Slab', serif;
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+            background-image: url('https://www.transparenttextures.com/patterns/dark-denim-3.png');
+        }
+        .font-title {
+            font-family: 'Special Elite', cursive;
+        }
+        .tab-button {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-button.active {
+            color: #f59e0b; /* amber-500 */
+            border-bottom-color: #f59e0b;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .paper {
+            background-color: #f5f1e8;
+            color: #333;
+            padding: 2rem;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            border-left: 2px solid #eab308; /* yellow-500 */
+        }
+        .stamp {
+            border: 3px double #c2410c; /* orange-700 */
+            color: #c2410c;
+            padding: 0.25rem 0.5rem;
+            font-weight: bold;
+            transform: rotate(-5deg);
+        }
+        .solution-feedback {
+            transition: opacity 0.5s ease-in-out;
+        }
+        .case-folder {
+            background-color: #d8c2a9;
+            color: #5d4037;
+            border: 1px solid #795548;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .case-folder:hover {
+            transform: translateY(-5px) rotate(-1deg);
+            box-shadow: 8px 8px 20px rgba(0,0,0,0.6);
+        }
+        .case-folder-tab {
+            background-color: #c2a58c;
+            padding: 0.25rem 1.5rem;
+            border-radius: 5px 5px 0 0;
+            position: absolute;
+            top: -20px;
+            left: 20px;
+            font-weight: bold;
+        }
+        .accusation-card {
+            transition: all 0.3s ease;
+        }
+        .accusation-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            border-color: #f59e0b;
+        }
+        .case-container {
+            display: none;
+        }
